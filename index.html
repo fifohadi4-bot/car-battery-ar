@@ -2,98 +2,159 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>واقع معزز: بطارية السيارة</title>
     <script src="https://aframe.io"></script>
-    <script src="https://githack.com"></script>
     <style>
-        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #000; }
+        #camera-feed {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            object-fit: cover; z-index: 1;
+        }
+        a-scene {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 2;
+        }
         #ui-container {
             position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%);
-            width: 92%; max-width: 500px; background: rgba(15, 23, 42, 0.9);
-            color: white; padding: 15px; border-radius: 15px; z-index: 1000;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5); text-align: center;
+            width: 92%; max-width: 500px; background: rgba(15, 23, 42, 0.92);
+            color: white; padding: 14px; border-radius: 15px; z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6); text-align: center;
         }
-        .btn-group { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+        .btn-group { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
         button {
-            background: #2563eb; color: white; border: none; padding: 10px 14px;
-            border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; flex: 1;
+            background: #2563eb; color: white; border: none; padding: 10px 10px;
+            border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; flex: 1;
         }
-        button:hover { background: #1d4ed8; }
         button.active { background: #16a34a; }
         #info-box {
             background: rgba(255, 255, 255, 0.1); padding: 10px; border-radius: 8px;
-            font-size: 13px; line-height: 1.6; text-align: right;
+            font-size: 13px; line-height: 1.5; text-align: right;
         }
         .equation {
-            direction: ltr; text-align: center; font-family: monospace; font-size: 14px;
+            direction: ltr; text-align: center; font-family: monospace; font-size: 13px;
             background: #000; padding: 6px; border-radius: 5px; margin-top: 6px; color: #38bdf8;
+        }
+        #hint {
+            position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.65); color: #fff; padding: 6px 14px;
+            border-radius: 20px; font-size: 12px; z-index: 1000; white-space: nowrap;
         }
     </style>
 </head>
 <body>
 
+    <div id="hint">👆 اسحب بإصبعك لتدوير البطارية</div>
+    <video id="camera-feed" autoplay playsinline muted></video>
+
     <div id="ui-container">
         <div class="btn-group">
-            <button id="btn-cover" onclick="toggleCover()">🔓 فتح الغطاء (التركيب)</button>
+            <button id="btn-cover" onclick="toggleCover()">🔓 فتح الغطاء</button>
             <button id="btn-discharge" onclick="setMode('discharge')">⚡ تفريغ (تشغيل)</button>
             <button id="btn-charge" onclick="setMode('charge')">🔌 شحن (دينامو)</button>
         </div>
         <div id="info-box">
-            <strong>الوضع الحالي:</strong> استعراض الشكل الخارجي.<br>
-            تتكون بطارية 12V من 6 خلايا موصلة على التوالي (كل خلية 2 فولت). اضغط على الأزرار للتفاعل.
+            <strong>الشكل الخارجي:</strong> بطارية سيارة 12V تتكون من 6 خلايا موصلة على التوالي. اضغط على الأزرار للتفاعل.
         </div>
     </div>
 
-    <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;">
-        <a-marker preset="hiro">
-            
-                
-                <!-- الصندوق الخارجي الشفاف جزئياً لرؤية الداخل عند الفتح -->
-                <a-box position="0 0 0" width="2.4" height="1.2" depth="1.4" color="#1e293b" opacity="0.4"></a-box>
-                
-                <!-- القاعدة السفلية -->
-                <a-box position="0 -0.6 0" width="2.45" height="0.1" depth="1.45" color="#0f172a"></a-box>
+    <a-scene embedded vr-mode-ui="enabled: false" renderer="alpha: true; antialias: true;">
+        <a-light type="ambient" color="#ffffff" intensity="0.9"></a-light>
+        <a-light type="directional" color="#ffffff" intensity="0.8" position="2 4 3"></a-light>
 
-                <!-- الغطاء العلوي القابل للفتح -->
-                
-                    <a-box position="0 0 0" width="2.45" height="0.15" depth="1.45" color="#334155"></a-box>
-                    <!-- القطب الموجب (أحمر) -->
-                    <a-cylinder position="-0.9 0.15 0" radius="0.12" height="0.25" color="#ef4444"></a-cylinder>
-                    <a-text value="+" position="-0.9 0.35 0" align="center" color="#ef4444" scale="1.5 1.5 1.5"></a-text>
-                    <!-- القطب السالب (أسود/أزرق) -->
-                    <a-cylinder position="0.9 0.15 0" radius="0.12" height="0.25" color="#3b82f6"></a-cylinder>
-                    <a-text value="-" position="0.9 0.35 0" align="center" color="#3b82f6" scale="1.5 1.5 1.5"></a-text>
-                
-
-                <!-- المكونات الداخلية: ألواح الرصاص (الأنود والكاثود) -->
-                <!-- ألواح ثاني أكسيد الرصاص PbO2 (موجبة - بني محمر) -->
-                <a-box position="-0.6 0 0" width="0.1" height="0.9" depth="1.1" color="#991b1b"></a-box>
-                <a-box position="-0.1 0 0" width="0.1" height="0.9" depth="1.1" color="#991b1b"></a-box>
-                <a-box position="0.4 0 0" width="0.1" height="0.9" depth="1.1" color="#991b1b"></a-box>
-
-                <!-- ألواح الرصاص الإسفنجي Pb (سالبة - رمادي) -->
-                <a-box position="-0.35 0 0" width="0.1" height="0.9" depth="1.1" color="#94a3b8"></a-box>
-                <a-box position="0.15 0 0" width="0.1" height="0.9" depth="1.1" color="#94a3b8"></a-box>
-                <a-box position="0.65 0 0" width="0.1" height="0.9" depth="1.1" color="#94a3b8"></a-box>
-
-                <!-- المحلول الإلكتروني (حمض الكبريتيك المخفف H2SO4) -->
-                <a-box position="0 -0.05 0" width="2.3" height="1.0" depth="1.3" color="#38bdf8" opacity="0.25"></a-box>
-
-                <!-- سلك خارجي وحركة الإلكترونات -->
-                <a-box position="0 1.2 0" width="1.8" height="0.04" depth="0.04" color="#eab308"></a-box>
-                <a-sphere id="electron" position="0.8 1.2 0" radius="0.08" color="#fde047" visible="false"></a-sphere>
-
-            
-        </a-marker>
+        <!-- مجسم البطارية يظهر مباشرة في المنتصف -->
         
+            
+            <!-- الصندوق الخارجي -->
+            <a-box position="0 0 0" width="2.4" height="1.2" depth="1.4" color="#1e293b" opacity="0.45"></a-box>
+            
+            <!-- القاعدة السفلية -->
+            <a-box position="0 -0.62 0" width="2.45" height="0.1" depth="1.45" color="#0f172a"></a-box>
+
+            <!-- فواصل الخلايا الـ 6 -->
+            <a-box position="-0.8 0 0" width="0.03" height="1.15" depth="1.35" color="#334155" opacity="0.6"></a-box>
+            <a-box position="-0.4 0 0" width="0.03" height="1.15" depth="1.35" color="#334155" opacity="0.6"></a-box>
+            <a-box position="0 0 0" width="0.03" height="1.15" depth="1.35" color="#334155" opacity="0.6"></a-box>
+            <a-box position="0.4 0 0" width="0.03" height="1.15" depth="1.35" color="#334155" opacity="0.6"></a-box>
+            <a-box position="0.8 0 0" width="0.03" height="1.15" depth="1.35" color="#334155" opacity="0.6"></a-box>
+
+            <!-- الغطاء العلوي القابل للفتح -->
+            
+                <a-box position="0 0 0" width="2.45" height="0.15" depth="1.45" color="#334155"></a-box>
+                <!-- القطب الموجب (+) -->
+                <a-cylinder position="-0.9 0.15 0" radius="0.12" height="0.25" color="#ef4444"></a-cylinder>
+                <a-text value="+" position="-0.9 0.38 0" align="center" color="#ef4444" scale="1.8 1.8 1.8"></a-text>
+                <!-- القطب السالب (-) -->
+                <a-cylinder position="0.9 0.15 0" radius="0.12" height="0.25" color="#3b82f6"></a-cylinder>
+                <a-text value="-" position="0.9 0.38 0" align="center" color="#3b82f6" scale="1.8 1.8 1.8"></a-text>
+            
+
+            <!-- ألواح ثاني أكسيد الرصاص PbO2 (موجبة - حمراء) -->
+            <a-box position="-0.6 0 0" width="0.08" height="0.9" depth="1.1" color="#dc2626"></a-box>
+            <a-box position="-0.2 0 0" width="0.08" height="0.9" depth="1.1" color="#dc2626"></a-box>
+            <a-box position="0.2 0 0" width="0.08" height="0.9" depth="1.1" color="#dc2626"></a-box>
+            <a-box position="0.6 0 0" width="0.08" height="0.9" depth="1.1" color="#dc2626"></a-box>
+
+            <!-- ألواح الرصاص الإسفنجي Pb (سالبة - رمادية) -->
+            <a-box position="-0.95 0 0" width="0.08" height="0.9" depth="1.1" color="#94a3b8"></a-box>
+            <a-box position="-0.4 0 0" width="0.08" height="0.9" depth="1.1" color="#94a3b8"></a-box>
+            <a-box position="0.4 0 0" width="0.08" height="0.9" depth="1.1" color="#94a3b8"></a-box>
+            <a-box position="0.95 0 0" width="0.08" height="0.9" depth="1.1" color="#94a3b8"></a-box>
+
+            <!-- المحلول الإلكتروني (حمض الكبريتيك المخفف) -->
+            <a-box position="0 -0.05 0" width="2.32" height="1.0" depth="1.32" color="#38bdf8" opacity="0.25"></a-box>
+
+            <!-- الدائرة الخارجية وحركة الإلكترونات -->
+            <a-box position="0 1.25 0" width="1.8" height="0.04" depth="0.04" color="#eab308"></a-box>
+            <a-box position="-0.9 1.0 0" width="0.04" height="0.5" depth="0.04" color="#eab308"></a-box>
+            <a-box position="0.9 1.0 0" width="0.04" height="0.5" depth="0.04" color="#eab308"></a-box>
+            <a-sphere id="electron" position="0.8 1.25 0" radius="0.09" color="#fde047" visible="false"></a-sphere>
+
+        
+
+        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
     </a-scene>
 
     <script>
-        let isOpen = false;
-        let currentMode = 'none';
-        let electronPos = 0.8;
+        // تشغيل الكاميرا الخلفية للهاتف كخلفية للواقع المعزز
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "environment" },
+                    audio: false
+                });
+                document.getElementById('camera-feed').srcObject = stream;
+            } catch (err) {
+                console.log("تعذر فتح الكاميرا الخلفية، سيتم عرض المجسم على خلفية داكنة.");
+            }
+        }
+        startCamera();
 
+        // تدوير البطارية باللمس أو الماوس
+        let isDragging = false;
+        let prevX = 0, prevY = 0;
+        let rotX = 15, rotY = -25;
+        const battery = document.getElementById('battery-root');
+
+        document.addEventListener('touchstart', (e) => {
+            if (e.target.tagName === 'BUTTON') return;
+            isDragging = true;
+            prevX = e.touches[0].clientX;
+            prevY = e.touches[0].clientY;
+        });
+        document.addEventListener('touchmove', (e) => {
+            if (!isDragging) return;
+            const dx = e.touches[0].clientX - prevX;
+            const dy = e.touches[0].clientY - prevY;
+            rotY += dx * 0.5;
+            rotX += dy * 0.5;
+            battery.setAttribute('rotation', `${rotX} ${rotY} 0`);
+            prevX = e.touches[0].clientX;
+            prevY = e.touches[0].clientY;
+        });
+        document.addEventListener('touchend', () => { isDragging = false; });
+
+        // التحكم بفتح الغطاء
+        let isOpen = false;
         function toggleCover() {
             const lid = document.getElementById('battery-lid');
             const btn = document.getElementById('btn-cover');
@@ -101,20 +162,23 @@
             isOpen = !isOpen;
 
             if (isOpen) {
-                lid.setAttribute('animation', 'property: position; to: 0 1.6 -0.5; dur: 800; easing: easeOutQuad');
+                lid.setAttribute('animation', 'property: position; to: 0 1.65 -0.4; dur: 700; easing: easeOutQuad');
                 btn.innerText = '🔒 إغلاق الغطاء';
                 info.innerHTML = `
-                    <strong>التركيب الداخلي:</strong><br>
+                    <strong>التركيب الداخلي (6 خلايا):</strong><br>
                     • <span style="color:#f87171;">ألواح حمراء:</span> ثاني أكسيد الرصاص (PbO₂) - القطب الموجب.<br>
                     • <span style="color:#cbd5e1;">ألواح رمادية:</span> رصاص إسفنجي (Pb) - القطب السالب.<br>
                     • <span style="color:#38bdf8;">السائل الأزرق:</span> محلول حمض الكبريتيك المخفف (H₂SO₄).
                 `;
             } else {
-                lid.setAttribute('animation', 'property: position; to: 0 0.65 0; dur: 800; easing: easeOutQuad');
-                btn.innerText = '🔓 فتح الغطاء (التركيب)';
+                lid.setAttribute('animation', 'property: position; to: 0 0.65 0; dur: 700; easing: easeOutQuad');
+                btn.innerText = '🔓 فتح الغطاء';
             }
         }
 
+        // التحكم بالشحن والتفريغ
+        let currentMode = 'none';
+        let electronPos = 0.8;
         function setMode(mode) {
             currentMode = mode;
             const electron = document.getElementById('electron');
@@ -127,33 +191,4 @@
             if (mode === 'discharge') {
                 document.getElementById('btn-discharge').classList.add('active');
                 info.innerHTML = `
-                    <strong>حالة التفريغ (تغذية السيارة):</strong><br>
-                    تنتقل الإلكترونات من القطب السالب (-) إلى الموجب (+) عبر الدائرة الخارجية، ويتحول كلا اللوحين إلى كبريتات الرصاص (PbSO₄).
-                    <div class="equation">Pb + PbO₂ + 2H₂SO₄ ➔ 2PbSO₄ + 2H₂O</div>
-                `;
-            } else if (mode === 'charge') {
-                document.getElementById('btn-charge').classList.add('active');
-                info.innerHTML = `
-                    <strong>حالة الشحن (عبر الدينامو):</strong><br>
-                    يُجبر التيار الخارجي الإلكترونات على العودة من الموجب (+) إلى السالب (-)، وتستعيد الألواح وحمض الكبريتيك تركيبهما الأصلي.
-                    <div class="equation">2PbSO₄ + 2H₂O ➔ Pb + PbO₂ + 2H₂SO₄</div>
-                `;
-            }
-        }
-
-        // تحريك الإلكترون باستمرار
-        setInterval(() => {
-            if (currentMode === 'none') return;
-            const electron = document.getElementById('electron');
-            if (currentMode === 'discharge') {
-                electronPos -= 0.04; // من السالب (يمين 0.8) إلى الموجب (يسار -0.8)
-                if (electronPos < -0.8) electronPos = 0.8;
-            } else if (currentMode === 'charge') {
-                electronPos += 0.04; // من الموجب (يسار -0.8) إلى السالب (يمين 0.8)
-                if (electronPos > 0.8) electronPos = -0.8;
-            }
-            electron.setAttribute('position', `${electronPos} 1.2 0`);
-        }, 30);
-    </script>
-</body>
-</html>
+                    <strong>حالة التفريغ (تشغيل السيارة):</strong><br>
